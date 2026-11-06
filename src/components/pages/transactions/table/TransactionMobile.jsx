@@ -1,4 +1,5 @@
 import { normalizeDateInputToLocalDate } from '@/utils/dateHelper';
+import { formatCurrency } from '@/utils/currencyHelper';
 import { Pencil, Trash2 } from 'lucide-react';
 import PaginationControls from './PaginationControls';
 
@@ -18,7 +19,7 @@ function TransactionMobile({
         <div className='card-compact mb-3' key={tx.id}>
           <div className='flex items-start justify-between gap-3'>
             <h3 className='font-semibold leading-tight'>{tx.memo}</h3>
-            <p className='font-bold shrink-0'>${tx.amount.toFixed(2)}</p>
+            <p className='font-bold shrink-0'>{formatCurrency(tx.amount)}</p>
           </div>
 
           <div className='flex items-center gap-2 mt-2 text-small text-txt-muted'>

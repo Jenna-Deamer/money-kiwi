@@ -1,5 +1,6 @@
 import { Pie, PieChart, Tooltip } from 'recharts';
 import { registrationColors } from '@/utils/data/investmentColors';
+import { formatCurrency } from '@/utils/currencyHelper';
 
 const CustomTooltip = ({ active, payload, nameKey }) => {
   if (!active || !payload || !payload.length) return null;
@@ -8,10 +9,7 @@ const CustomTooltip = ({ active, payload, nameKey }) => {
   const data = payload[0];
   const color = data.payload.color || data.fill;
   const name = data.payload[nameKey];
-  const amount = `$${Number(data.value).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  const amount = formatCurrency(data.value);
   const percent = `${data.payload.parentPercentage}`;
 
   return (

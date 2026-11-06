@@ -1,6 +1,7 @@
 import { useRecurringTransaction, useDeleteRecurringTransaction, useUpdateRecurringTransactionPauseStatus } from '@/hooks/useRecurringTransaction';
 import UpdateTemplateForm from '@/components/pages/recurringTransactions/UpdateTemplateForm';
 import { FREQUENCIES } from '@/utils/data/recurringFrequencies';
+import { formatCurrency } from '@/utils/currencyHelper';
 import Modal from '@/components/shared/Modal';
 import { useState } from 'react';
 import Button from '@/components/shared/ui/buttons/Button';
@@ -141,7 +142,7 @@ function RecurringTransactions() {
                       </div>
 
                       <p className='text-metric-sm font-bold'>
-                        ${tx.amount.toFixed(2)}
+                        {formatCurrency(tx.amount)}
                       </p>
                     </div>
                   </article>

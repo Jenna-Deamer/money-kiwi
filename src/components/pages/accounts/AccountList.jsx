@@ -2,6 +2,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useState } from 'react';
 import Modal from '@/components/shared/Modal';
 import { formatSubCategory } from '@/utils/accountLabelHelper';
+import { formatCurrency } from '@/utils/currencyHelper';
 import Button from '@/components/shared/ui/buttons/Button';
 import { useUpdateAccountStatus, useDeleteAccount } from '@/hooks/useAccounts';
 import OptionsMenu from '@/components/shared/ui/OptionsMenu';
@@ -122,7 +123,7 @@ function AccountList({ title, accounts }) {
               ) : null}
             </div>
 
-            <p className={`flex justify-end font-bold${isLiability && account.currentBalance < 0 ? ' text-expense' : ''}`}>${account.currentBalance.toFixed(2)}</p>
+            <p className={`flex justify-end font-bold${isLiability && account.currentBalance < 0 ? ' text-expense' : ''}`}>{formatCurrency(account.currentBalance)}</p>
           </div>
         ))
         }
@@ -140,7 +141,7 @@ function AccountList({ title, accounts }) {
                   {selectedAccount.currentBalance > 0.01 ? (
                     <div className='space-y-1'>
                       <p>
-                        <strong>{selectedAccount.name}</strong> still has a balance of <strong>${selectedAccount.currentBalance.toFixed(2)}</strong>.
+                        <strong>{selectedAccount.name}</strong> still has a balance of <strong>{formatCurrency(selectedAccount.currentBalance)}</strong>.
                       </p>
                       <p>
                         Transfer or remove the remaining funds before archiving&nbsp;it.
@@ -227,7 +228,7 @@ function AccountList({ title, accounts }) {
               {selectedAccount.currentBalance > 0.01 ? (
                 <div className='space-y-1'>
                   <p>
-                    <strong>{selectedAccount.name}</strong> still has a balance of <strong>${selectedAccount.currentBalance.toFixed(2)}</strong>.
+                    <strong>{selectedAccount.name}</strong> still has a balance of <strong>{formatCurrency(selectedAccount.currentBalance)}</strong>.
                   </p>
                   <p>
                     Transfer or remove the remaining funds before deleting&nbsp;it.

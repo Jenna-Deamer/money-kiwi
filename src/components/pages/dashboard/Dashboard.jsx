@@ -9,6 +9,7 @@ import DashboardPieChartSection from '@/components/shared/ui/dashboard/PieChartS
 import { LoadingSpinner } from '@/components/shared/ui/LoadingSpinner';
 import EmptyState from '@/components/shared/ui/EmptyState';
 import StatCard from '@/components/shared/ui/StatCard';
+import { formatCurrency } from '@/utils/currencyHelper';
 
 function Dashboard() {
   const { data: accounts, } = useAccounts();
@@ -66,16 +67,16 @@ function Dashboard() {
             <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
               <StatCard
                 label='Net Remainder'
-                value={`$${cashflowData?.totals.cashflow.toFixed(2)}`}
+                value={formatCurrency(cashflowData?.totals.cashflow)}
                 emphasis='lg'
                 className='sm:col-span-2 lg:col-span-2'
               />
-              <StatCard label='Earned' value={`$${cashflowData?.totals.income.toFixed(2)}`} />
-              <StatCard label='Spent' value={`$${cashflowData?.totals.expenseBeforeTransfers.toFixed(2)}`} />
-              <StatCard label='Saved' value={`$${cashflowData?.totals.savingContributions.toFixed(2)}`} emphasis='sm' />
-              <StatCard label='Invested' value={`$${cashflowData?.totals.investmentsContributions.toFixed(2)}`} emphasis='sm' />
-              <StatCard label='Transfers' value={`$${cashflowData?.totals.transfers.toFixed(2)}`} emphasis='sm' />
-              <StatCard label='Debt Payments' value={`$${cashflowData?.totals.liabilitiesPayments.toFixed(2)}`} emphasis='sm' />
+              <StatCard label='Earned' value={formatCurrency(cashflowData?.totals.income)} />
+              <StatCard label='Spent' value={formatCurrency(cashflowData?.totals.expenseBeforeTransfers)} />
+              <StatCard label='Saved' value={formatCurrency(cashflowData?.totals.savingContributions)} emphasis='sm' />
+              <StatCard label='Invested' value={formatCurrency(cashflowData?.totals.investmentsContributions)} emphasis='sm' />
+              <StatCard label='Transfers' value={formatCurrency(cashflowData?.totals.transfers)} emphasis='sm' />
+              <StatCard label='Debt Payments' value={formatCurrency(cashflowData?.totals.liabilitiesPayments)} emphasis='sm' />
             </div>
           </section>
 
@@ -120,12 +121,12 @@ function Dashboard() {
             <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
               <StatCard
                 label='Net Remainder'
-                value={`$${investmentsData?.totals.net.toFixed(2)}`}
+                value={formatCurrency(investmentsData?.totals.net)}
                 emphasis='lg'
                 className='sm:col-span-2 lg:col-span-2'
               />
-              <StatCard label='Invested' value={`$${investmentsData?.totals.contributions.toFixed(2)}`} />
-              <StatCard label='Withdrawn' value={`$${investmentsData?.totals.withdrawals.toFixed(2)}`} />
+              <StatCard label='Invested' value={formatCurrency(investmentsData?.totals.contributions)} />
+              <StatCard label='Withdrawn' value={formatCurrency(investmentsData?.totals.withdrawals)} />
             </div>
           </section>
           <section className='mt-6'>
@@ -186,7 +187,7 @@ function Dashboard() {
                               Net
                             </p>
                             <p className={`font-bold mt-0.5 text-metric-sm ${account.net >= 0 ? 'text-income' : 'text-expense'}`}>
-                              ${account.net.toFixed(2)}
+                              {formatCurrency(account.net)}
                             </p>
                           </div>
                         </div>
@@ -195,7 +196,7 @@ function Dashboard() {
                           <div>
                             <p className='text-xs text-txt-muted mb-1'>Contributions</p>
                             <p className='font-semibold'>
-                              ${account.contributions.toFixed(2)}
+                              {formatCurrency(account.contributions)}
                             </p>
                             <p className='text-xs text-income mt-1 font-medium'>
                               {account.contributionPercentage}% of total
@@ -204,7 +205,7 @@ function Dashboard() {
                           <div>
                             <p className='text-xs text-txt-muted mb-1'>Withdrawals</p>
                             <p className='font-semibold'>
-                              ${account.withdrawals.toFixed(2)}
+                              {formatCurrency(account.withdrawals)}
                             </p>
                             <p className='text-xs text-expense mt-1 font-medium'>
                               {account.withdrawalPercentage}% of total

@@ -1,6 +1,7 @@
 import { fetchOverviewTransactionData } from '@/utils/api/overview';
 import { useEffect, useState } from 'react';
 import { normalizeDateInputToLocalDate } from '@/utils/dateHelper';
+import { formatCurrency } from '@/utils/currencyHelper';
 import StatCard from '@/components/shared/ui/StatCard';
 import { LoadingSpinner } from '@/components/shared/ui/LoadingSpinner';
 import EmptyState from '@/components/shared/ui/EmptyState';
@@ -51,14 +52,14 @@ function Overview() {
       <h1>{month} Summary</h1>
 
       <section className='grid sm:grid-cols-3 grid-cols-2 gap-4 mt-6'>
-        <StatCard label='Earned' value={`$${data?.totals.income.toFixed(2)}`} center />
+        <StatCard label='Earned' value={formatCurrency(data?.totals.income)} center />
         <StatCard
           label='Remainder'
-          value={`$${data?.totals.cashflow.toFixed(2)}`}
+          value={formatCurrency(data?.totals.cashflow)}
           center
           className='sm:order-0 order-3 sm:col-span-1 col-span-full'
         />
-        <StatCard label='Spent' value={`$${data?.totals.expense.toFixed(2)}`} center />
+        <StatCard label='Spent' value={formatCurrency(data?.totals.expense)} center />
       </section>
 
       <section className='grid sm:grid-cols-2 grid-cols-1 gap-6 mt-6 items-start'>
@@ -76,7 +77,7 @@ function Overview() {
                       ></span>
                       <span>{category.name}</span>
                     </span>
-                    <span className='font-medium'>${category.sum.toFixed(2)}</span>
+                    <span className='font-medium'>{formatCurrency(category.sum)}</span>
                   </li>
                 ))}
               </ul>
@@ -88,8 +89,8 @@ function Overview() {
           <h2 className='mt-4 mb-2'>Total Saved &amp; Invested</h2>
           <div className='card'>
             <ul className='divide-y divide-soft'>
-              <li className='flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0'><span>Saved</span> ${data?.totals.savingContributions.toFixed(2)}</li>
-              <li className='flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0'><span>Invested</span> ${data?.totals.investmentsContributions.toFixed(2)}</li>
+              <li className='flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0'><span>Saved</span> {formatCurrency(data?.totals.savingContributions)}</li>
+              <li className='flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0'><span>Invested</span> {formatCurrency(data?.totals.investmentsContributions)}</li>
             </ul>
           </div>
         </div>
@@ -112,7 +113,7 @@ function Overview() {
                       </span>
                     </div>
                     <div className='flex flex-col items-center gap-1'>
-                      <span className='font-medium'>${tx.amount.toFixed(2)}</span>
+                      <span className='font-medium'>{formatCurrency(tx.amount)}</span>
                       <span className='badge border-soft bg-black/3'>{tx.type}</span>
                     </div>
                   </li>

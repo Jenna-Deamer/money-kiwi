@@ -1,5 +1,6 @@
 import DashboardPieChart from '../dashboard/PieChart';
 import { registrationColors } from '@/utils/data/investmentColors';
+import { formatCurrency } from '@/utils/currencyHelper';
 
 function DashboardPieChartSection({
   title,
@@ -57,7 +58,7 @@ function DashboardPieChartSection({
                     <div className='flex items-center justify-end gap-3 shrink-0 text-right'>
 
                       <span className='whitespace-nowrap'>
-                        ${category[sumKey].toFixed(2)}
+                        {formatCurrency(category[sumKey])}
                       </span>
 
 
@@ -80,7 +81,7 @@ function DashboardPieChartSection({
 
                           <div className='flex items-center justify-end gap-3 shrink-0 text-right'>
                             <span className='whitespace-nowrap'>
-                              ${child.sum.toFixed(2)}
+                              {formatCurrency(child.sum)}
                             </span>
                           </div>
                         </div>
