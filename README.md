@@ -1,6 +1,6 @@
 # Money Kiwi
 
-Money Kiwi is a full-stack personal budgeting application for tracking accounts, transactions, recurring activity, transfers, savings, investments, and debt.
+Money Kiwi is a full-stack personal finance manager for tracking accounts, cash flow, investments, and debt. Built for personal use, this project is under active development.
 
 ## Live Demo
 
@@ -30,7 +30,3 @@ A temporary demo session is available from the login page with pre-populated sam
 - PostgreSQL
 - Prisma
 - Nodemailer / Resend
-
-## Project Goals
-
-I built Money Kiwi as a practical budgeting tool and as a larger full-stack project to deepen my experience with API design, authentication, relational data, validation, and financial data visualization.
