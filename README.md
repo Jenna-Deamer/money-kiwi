@@ -30,7 +30,3 @@ A temporary demo session is available from the login page with pre-populated sam
 - PostgreSQL
 - Prisma
 - Nodemailer / Resend
-
-## Project Goals
-
-I built Money Kiwi as a practical budgeting tool and as a larger full-stack project to deepen my experience with API design, authentication, relational data, validation, and financial data visualization.
