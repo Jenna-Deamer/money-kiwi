@@ -72,7 +72,7 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
       title='Import CSV'
       body={
         <form id='csv-upload-form' onSubmit={handleSubmit}>
-          <p className='text-sm text-txt-muted'>
+          <p>
             Upload a CSV file exported from your bank to start.
           </p>
 
@@ -90,7 +90,7 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
           </FormField>
 
           {file && (
-            <p className='mt-2 text-sm text-txt-muted'>
+            <p className='mt-2'>
               Selected: {file.name} ({(file.size / 1024).toFixed(1)} KB)
             </p>
           )}

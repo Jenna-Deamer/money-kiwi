@@ -3,6 +3,7 @@ import Modal from '@/components/shared/Modal';
 import Button from '@/components/shared/ui/buttons/Button';
 import CsvUploadStep from './CsvUploadStep';
 import CsvMappingStep from './CsvMappingStep';
+import CsvImportStep from './CsvImportStep';
 
 function CsvImportModal({ isOpen, onClose }) {
   const [step, setStep] = useState('upload');
@@ -38,6 +39,15 @@ function CsvImportModal({ isOpen, onClose }) {
     setStep('upload');
   };
 
+  const handleMappingConfirmed = (mapping) => {
+    setImportData((current) => (current ? { ...current, mapping } : current));
+    setStep('import');
+  };
+
+  const handleBackToMapping = () => {
+    setStep('mapping');
+  };
+
   const discardAndClose = () => {
     setIsConfirmingClose(false);
     onClose();
@@ -56,8 +66,17 @@ function CsvImportModal({ isOpen, onClose }) {
       {isOpen && step === 'mapping' && (
         <CsvMappingStep
           isOpen={isOpen && !isConfirmingClose}
-          filename={importData?.filename}
+          importData={importData}
           onBack={handleBack}
+          onClose={requestClose}
+          onConfirm={handleMappingConfirmed}
+        />
+      )}
+
+      {isOpen && step === 'import' && (
+        <CsvImportStep
+          isOpen={isOpen && !isConfirmingClose}
+          onBack={handleBackToMapping}
           onClose={requestClose}
         />
       )}

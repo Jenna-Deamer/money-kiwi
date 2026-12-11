@@ -1,7 +1,8 @@
 import { useEffect, useRef, useId } from 'react';
 import { X } from 'lucide-react';
+import { modalStyles } from '@/components/shared/ModalStyles';
 
-function Modal({ isOpen, onClose, title = 'Notice', body, footer }) {
+function Modal({ isOpen, onClose, title = 'Notice', body, footer, size = 'md', className }) {
   const modalRef = useRef(null);
   const titleId = useId();
 
@@ -28,7 +29,7 @@ function Modal({ isOpen, onClose, title = 'Notice', body, footer }) {
   }, [isOpen]);
 
   return (
-    <dialog ref={modalRef} onKeyDown={handleKeyDown} aria-labelledby={titleId} className='m-auto w-[calc(100vw-2rem)] sm:w-full max-w-lg rounded-xl p-6 shadow-lg'>
+    <dialog ref={modalRef} onKeyDown={handleKeyDown} aria-labelledby={titleId} className={modalStyles({ size, className })}>
       <header className='flex justify-between items-center gap-4 pb-4'>
         <h2 id={titleId}>{title}</h2>
         <button
