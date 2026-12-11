@@ -3,7 +3,6 @@ import Modal from '@/components/shared/Modal';
 import Button from '@/components/shared/ui/buttons/Button';
 import CsvUploadStep from './CsvUploadStep';
 import CsvMappingStep from './CsvMappingStep';
-import { normalizeCsvImport } from './csvImportMapping';
 
 function CsvImportModal({ isOpen, onClose }) {
   const [step, setStep] = useState('upload');
@@ -18,7 +17,7 @@ function CsvImportModal({ isOpen, onClose }) {
     }
   }, [isOpen]);
 
-  const hasProgress = step !== 'upload' && Boolean(importData);
+  const hasProgress = step !== 'upload';
 
   const requestClose = () => {
     if (hasProgress) {
@@ -30,7 +29,7 @@ function CsvImportModal({ isOpen, onClose }) {
   };
 
   const handleUploaded = (data) => {
-    setImportData(normalizeCsvImport(data));
+    setImportData(data);
     setStep('mapping');
   };
 
@@ -54,12 +53,12 @@ function CsvImportModal({ isOpen, onClose }) {
         />
       )}
 
-      {isOpen && step === 'mapping' && importData && (
+      {isOpen && step === 'mapping' && (
         <CsvMappingStep
           isOpen={isOpen && !isConfirmingClose}
-          importData={importData}
+          filename={importData?.filename}
           onBack={handleBack}
-          onDone={requestClose}
+          onClose={requestClose}
         />
       )}
 
