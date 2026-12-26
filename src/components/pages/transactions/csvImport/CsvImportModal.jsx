@@ -101,13 +101,14 @@ function CsvImportModal({ isOpen, onClose }) {
           importData={importStepData}
           onBack={handleBackToMapping}
           onClose={requestClose}
+          onCompleted={discardAndClose}
         />
       )}
 
       <Modal
         isOpen={isOpen && isConfirmingClose}
         onClose={() => setIsConfirmingClose(false)}
-        title='Discard import?'
+        title='Discard Import?'
         body={
           <p>
             This import is still in progress. Closing now will discard the uploaded file and any progress made.

@@ -9,6 +9,7 @@ export const modalStyles = tv({
       lg: 'max-w-2xl',
       xl: 'max-w-3xl',
       '2xl': 'max-w-4xl',
+      '3xl': 'max-w-[min(92vw,84rem)]',
     },
   },
   defaultVariants: {

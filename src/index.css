@@ -38,8 +38,14 @@
 
     /* Semantic Budgeting Colors */
     --color-income: #4F7A55;
+    --color-income-soft: #EEF5EF;
+    --color-income-border: #7EA884;
+    --color-income-dark: #3B5F40;
     --color-expense: #B5524F;
     --color-alert: #C58A27;
+    --color-alert-soft: #FDF6E7;
+    --color-alert-border: #D9A74A;
+    --color-alert-dark: #8A5D12;
 
     /* Feedback / Danger */
     --color-danger: #C13D3D;

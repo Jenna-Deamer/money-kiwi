@@ -10,6 +10,7 @@ const Button = ({
   loadingText,
   leftIcon,
   rightIcon,
+  disabled,
   type = 'button',
   ...props
 }) => {
@@ -17,7 +18,7 @@ const Button = ({
     <button
       type={type}
       className={buttonStyles({ intent, size, fullWidth, className })}
-      disabled={isLoading || props.disabled}
+      disabled={isLoading || disabled}
       aria-busy={isLoading || undefined}
       {...props}
     >

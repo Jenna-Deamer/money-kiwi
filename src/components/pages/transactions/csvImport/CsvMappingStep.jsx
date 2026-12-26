@@ -211,7 +211,7 @@ function CsvMappingStep({ isOpen, importData, onBack, onClose, onConfirm }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title='Map your columns'
+      title='Map Your Columns'
       size='2xl'
       body={
         <form id='csv-mapping-form' onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
