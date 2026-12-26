@@ -6,13 +6,14 @@ Money Kiwi is a full-stack personal finance manager for tracking accounts, cash 
 
 https://moneykiwi.com
 
-A temporary demo session is available from the login page with pre-populated sample data.
+A temporary demo session is available from the login page with prepopulated sample data.
 
 ## Features
 
 - Account and balance tracking
 - Income, expense, and transfer transactions
 - Recurring transactions
+- CSV Import with AI transaction categorization 
 - Category management
 - Cash-flow and investment dashboards
 - Email verification and password reset
