@@ -17,6 +17,7 @@ import { useOutletContext } from 'react-router';
 import DatePickerField from '@/components/shared/ui/form/DatePickerField';
 import { LoadingSpinner } from '@/components/shared/ui/LoadingSpinner';
 import EmptyState from '@/components/shared/ui/EmptyState';
+import CsvImportModal from '@/components/pages/transactions/csvImport/CsvImportModal';
 
 function TransactionOverview() {
   const { data: accounts, } = useAccounts();
@@ -29,6 +30,7 @@ function TransactionOverview() {
   const { data: transactions, isPlaceholderData, isLoading: isFetching } = useTransactions(debouncedFilters, page);
   const [activeTransaction, setActiveTransaction] = useState(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const { mutate: deleteTransaction, isPending: isDeleting } =
     useDeleteTransaction();
   const navigate = useNavigate();
@@ -83,7 +85,7 @@ function TransactionOverview() {
           {hasAccounts &&
             <div className='text-center flex gap-4 mt-2 md:mt-0'>
               <LinkButton to='/transactions/form'>Add Transaction</LinkButton>
-              {/* <LinkButton to='/' intent='subtle'>Import</LinkButton>*/}
+              <Button intent='subtle' onClick={() => setIsImportOpen(true)}>Import CSV</Button>
 
             </div>
           }
@@ -143,6 +145,11 @@ function TransactionOverview() {
           </>
         )}
       </section>
+
+      <CsvImportModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+      />
 
       <Modal
         isOpen={isDeleteOpen}
