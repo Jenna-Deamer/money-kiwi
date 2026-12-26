@@ -4,14 +4,32 @@ import Modal from '@/components/shared/Modal';
 import Button from '@/components/shared/ui/buttons/Button';
 import FormField from '@/components/shared/ui/form/FormField';
 import { useUploadCSV } from '@/hooks/useCsvImporter';
+import { useAccounts } from '@/hooks/useAccounts';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-function CsvUploadStep({ isOpen, onClose, onUploaded }) {
+function CsvUploadStep({
+  isOpen,
+  onClose,
+  onUploaded,
+  initialFile = null,
+  initialAccountId = '',
+}) {
   const fileInputRef = useRef(null);
-  const [file, setFile] = useState(null);
-  const [error, setError] = useState('');
+  const [file, setFile] = useState(initialFile);
+  const [accountId, setAccountId] = useState(initialAccountId);
+  const [fileError, setFileError] = useState('');
+  const [accountError, setAccountError] = useState('');
   const { mutate: upload, isPending: isUploading } = useUploadCSV();
+  const {
+    data: accounts,
+    isLoading: isLoadingAccounts,
+    error: accountsError,
+  } = useAccounts();
+
+  const activeAccounts = (accounts ?? [])
+    .filter((account) => account.status !== 'archived')
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const handleClose = () => {
     if (!isUploading) onClose();
@@ -19,7 +37,7 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
 
   const handleFileChange = (event) => {
     const selectedFile = event.target.files?.[0] ?? null;
-    setError('');
+    setFileError('');
 
     if (!selectedFile) {
       setFile(null);
@@ -27,14 +45,14 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
     }
 
     if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
-      setError('Please select a CSV file.');
+      setFileError('Please select a CSV file.');
       event.target.value = '';
       setFile(null);
       return;
     }
 
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setError('CSV file must be 5 MB or smaller.');
+      setFileError('CSV file must be 5 MB or smaller.');
       event.target.value = '';
       setFile(null);
       return;
@@ -43,27 +61,45 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
     setFile(selectedFile);
   };
 
+  const handleAccountChange = (event) => {
+    setAccountId(event.target.value);
+    setAccountError('');
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
 
+    let hasError = false;
+
     if (!file) {
-      setError('Select a CSV file to upload.');
-      return;
+      setFileError('Select a CSV file to upload.');
+      hasError = true;
+    } else {
+      setFileError('');
     }
 
-    setError('');
+    if (!accountId) {
+      setAccountError('Select an account.');
+      hasError = true;
+    } else {
+      setAccountError('');
+    }
+
+    if (hasError) return;
+
     upload(file, {
       onSuccess: (data) => {
-        setFile(null);
-        setError('');
-        if (fileInputRef.current) fileInputRef.current.value = '';
-        onUploaded(data);
+        setFileError('');
+        setAccountError('');
+        onUploaded({ ...data, file, accountId });
       },
       onError: (uploadError) => {
-        setError(uploadError.message || 'Failed to upload CSV');
+        setFileError(uploadError.message || 'Failed to upload CSV');
       },
     });
   };
+
+  const accountsErrorId = accountsError ? 'Failed to load accounts.' : '';
 
   return (
     <Modal
@@ -76,7 +112,32 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
             Upload a CSV file exported from your bank to start.
           </p>
 
-          <FormField label='CSV file' htmlFor='csv-file' error={error}>
+          <FormField
+            label='Account'
+            htmlFor='csv-account'
+            error={accountError || accountsErrorId}
+          >
+            <select
+              id='csv-account'
+              name='accountId'
+              value={accountId}
+              onChange={handleAccountChange}
+              className='input-standard'
+              disabled={isUploading || isLoadingAccounts}
+              required
+            >
+              <option value=''>
+                {isLoadingAccounts ? 'Loading accounts...' : '-- Select Account --'}
+              </option>
+              {activeAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <FormField label='CSV file' htmlFor='csv-file' error={fileError}>
             <input
               ref={fileInputRef}
               id='csv-file'
@@ -107,7 +168,7 @@ function CsvUploadStep({ isOpen, onClose, onUploaded }) {
             isLoading={isUploading}
             loadingText='Uploading...'
             leftIcon={<Upload className='icon-sm' />}
-            disabled={!file}
+            disabled={!file || !accountId || isLoadingAccounts || Boolean(accountsError)}
           >
             Upload CSV
           </Button>

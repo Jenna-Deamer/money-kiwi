@@ -7,13 +7,19 @@ import CsvImportStep from './CsvImportStep';
 
 function CsvImportModal({ isOpen, onClose }) {
   const [step, setStep] = useState('upload');
-  const [importData, setImportData] = useState(null);
+  const [file, setFile] = useState(null);
+  const [accountId, setAccountId] = useState('');
+  const [uploadData, setUploadData] = useState(null);
+  const [confirmedMapping, setConfirmedMapping] = useState(null);
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
       setStep('upload');
-      setImportData(null);
+      setFile(null);
+      setAccountId('');
+      setUploadData(null);
+      setConfirmedMapping(null);
       setIsConfirmingClose(false);
     }
   }, [isOpen]);
@@ -29,18 +35,22 @@ function CsvImportModal({ isOpen, onClose }) {
     onClose();
   };
 
-  const handleUploaded = (data) => {
-    setImportData(data);
+  const handleUploaded = ({ file: uploadedFile, accountId: uploadedAccountId, ...data }) => {
+    setFile(uploadedFile);
+    setAccountId(uploadedAccountId);
+    setUploadData(data);
+    setConfirmedMapping(null);
     setStep('mapping');
   };
 
   const handleBack = () => {
-    setImportData(null);
+    setUploadData(null);
+    setConfirmedMapping(null);
     setStep('upload');
   };
 
   const handleMappingConfirmed = (mapping) => {
-    setImportData((current) => (current ? { ...current, mapping } : current));
+    setConfirmedMapping(mapping);
     setStep('import');
   };
 
@@ -53,6 +63,16 @@ function CsvImportModal({ isOpen, onClose }) {
     onClose();
   };
 
+  const effectiveMapping = confirmedMapping ?? uploadData?.mapping ?? null;
+
+  const mappingStepData = uploadData
+    ? { ...uploadData, mapping: effectiveMapping }
+    : null;
+
+  const importStepData = uploadData
+    ? { file, accountId, uploadData, mapping: effectiveMapping }
+    : null;
+
   return (
     <>
       {isOpen && step === 'upload' && (
@@ -60,13 +80,15 @@ function CsvImportModal({ isOpen, onClose }) {
           isOpen={isOpen && !isConfirmingClose}
           onClose={requestClose}
           onUploaded={handleUploaded}
+          initialFile={file}
+          initialAccountId={accountId}
         />
       )}
 
       {isOpen && step === 'mapping' && (
         <CsvMappingStep
           isOpen={isOpen && !isConfirmingClose}
-          importData={importData}
+          importData={mappingStepData}
           onBack={handleBack}
           onClose={requestClose}
           onConfirm={handleMappingConfirmed}
@@ -76,6 +98,7 @@ function CsvImportModal({ isOpen, onClose }) {
       {isOpen && step === 'import' && (
         <CsvImportStep
           isOpen={isOpen && !isConfirmingClose}
+          importData={importStepData}
           onBack={handleBackToMapping}
           onClose={requestClose}
         />

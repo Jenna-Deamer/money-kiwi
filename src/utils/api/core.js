@@ -35,6 +35,7 @@ export default async function apiRequest(endpoint, options = {}) {
   if (!response.ok) {
     const message =
       data?.errors?.[0]?.msg ||
+      data?.error ||
       data?.message ||
       'Something went wrong while communicating with the server';
 
