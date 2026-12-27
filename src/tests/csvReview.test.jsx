@@ -64,6 +64,24 @@ function InteractiveReviewHarness({
         onToggleAllExcluded={(excluded) =>
           setRows((prev) => prev.map((row) => ({ ...row, excluded })))
         }
+        onExcludeAllMatches={() =>
+          setRows((prev) =>
+            prev.map((row) =>
+              deriveReviewStatus(row, reviewContext) === 'BLUE'
+                ? { ...row, excluded: true }
+                : row
+            )
+          )
+        }
+        onImportAllMatchesAnyway={() =>
+          setRows((prev) =>
+            prev.map((row) =>
+              deriveReviewStatus(row, reviewContext) === 'BLUE'
+                ? { ...row, duplicateDismissed: true, excluded: false }
+                : row
+            )
+          )
+        }
       />
     </>
   );
@@ -392,5 +410,155 @@ describe('CsvCategorizeTable editable review flow', () => {
         toAccountId: 'acc-sav',
       },
     ]);
+  });
+
+  it('blocks commit on Match found rows, supports Import anyway / Exclude all matches, and auto-excludes posted recurring', async () => {
+    const user = userEvent.setup();
+    render(
+      <InteractiveReviewHarness
+        transactions={[
+          {
+            tempId: 'row_1',
+            rowIndex: 1,
+            date: '2026-11-26',
+            description: 'No Frills',
+            amount: 84.5,
+            direction: 'OUTGOING',
+            type: 'EXPENSE',
+            categoryId: 'cat-groceries',
+            suggestedToAccountId: null,
+            suggestedMemo: null,
+            reviewStatus: 'YELLOW',
+            duplicateMatch: {
+              transactionId: 'tx-1',
+              date: '2026-11-26',
+              amount: 84.5,
+              type: 'EXPENSE',
+              memo: 'No Frills',
+              status: 'POSTED',
+              categoryName: 'Groceries',
+              isRecurring: false,
+              autoExcluded: false,
+              matchConfidence: 'EXACT',
+              daysDiff: 0,
+            },
+          },
+          {
+            tempId: 'row_2',
+            rowIndex: 2,
+            date: '2026-11-26',
+            description: 'Coffee',
+            amount: 6.5,
+            direction: 'OUTGOING',
+            type: 'EXPENSE',
+            categoryId: 'cat-groceries',
+            suggestedToAccountId: null,
+            suggestedMemo: null,
+            reviewStatus: 'YELLOW',
+            duplicateMatch: {
+              transactionId: 'tx-2',
+              date: '2026-11-26',
+              amount: 6.5,
+              type: 'EXPENSE',
+              memo: 'Morning Coffee',
+              status: 'POSTED',
+              categoryName: 'Dining Out',
+              isRecurring: false,
+              autoExcluded: false,
+              matchConfidence: 'POSSIBLE',
+              daysDiff: 0,
+            },
+          },
+          {
+            tempId: 'row_3',
+            rowIndex: 3,
+            date: '2026-11-26',
+            description: 'Rent (1400)',
+            amount: 1400,
+            direction: 'OUTGOING',
+            type: 'EXPENSE',
+            categoryId: 'cat-groceries',
+            suggestedToAccountId: null,
+            suggestedMemo: null,
+            reviewStatus: 'YELLOW',
+            duplicateMatch: {
+              transactionId: 'tx-3',
+              date: '2026-11-26',
+              amount: 1400,
+              type: 'EXPENSE',
+              memo: 'Rent',
+              status: 'POSTED',
+              categoryName: 'Rent / Mortgage',
+              isRecurring: true,
+              autoExcluded: true,
+              matchConfidence: 'EXACT',
+              daysDiff: 0,
+            },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByTestId('can-commit')).toHaveTextContent('false');
+    expect(screen.getByRole('button', { name: /match found: 2/i })).toBeInTheDocument();
+    expect(screen.getByText('Matched recurring')).toBeInTheDocument();
+
+    const rows = screen.getAllByRole('row');
+    expect(within(rows[1]).getByText('Match found')).toBeInTheDocument();
+    expect(within(rows[3]).getByText('Excluded')).toBeInTheDocument();
+
+    // Import anyway on row 1 resolves it to Ready
+    await user.click(within(rows[1]).getByRole('button', { name: 'Import anyway' }));
+    expect(within(rows[1]).getByText('Ready')).toBeInTheDocument();
+    expect(screen.getByTestId('can-commit')).toHaveTextContent('false');
+
+    // Exclude all matches clears the remaining match on row 2
+    await user.click(screen.getByRole('button', { name: 'Exclude all matches' }));
+    expect(within(rows[2]).getByText('Excluded')).toBeInTheDocument();
+    expect(screen.getByTestId('can-commit')).toHaveTextContent('true');
+  });
+
+  it('renders mobile card layout when viewport is mobile and supports inline edits', async () => {
+    const user = userEvent.setup();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+
+    try {
+      render(
+        <InteractiveReviewHarness
+          transactions={[
+            {
+              tempId: 'row_1',
+              rowIndex: 1,
+              date: '2026-12-10',
+              description: 'No Frills',
+              amount: 42.5,
+              direction: 'OUTGOING',
+              type: 'EXPENSE',
+              categoryId: null,
+              suggestedToAccountId: null,
+              suggestedMemo: null,
+              reviewStatus: 'RED',
+              reviewReasons: ['MISSING_CATEGORY'],
+            },
+          ]}
+        />
+      );
+
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.getByText('10 Dec 2026')).toBeInTheDocument();
+      expect(screen.getByTestId('can-commit')).toHaveTextContent('false');
+
+      const categorySelect = screen.getByLabelText(/category for/i);
+      await user.selectOptions(categorySelect, 'cat-groceries');
+
+      expect(screen.getByTestId('can-commit')).toHaveTextContent('true');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });
