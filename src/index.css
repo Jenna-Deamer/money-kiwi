@@ -47,6 +47,12 @@
     --color-alert-border: #D9A74A;
     --color-alert-dark: #8A5D12;
 
+    /* Match Found (BLUE) — duplicate & transfer matches */
+    --color-info: #2F6FA3;
+    --color-info-soft: #EBF3FA;
+    --color-info-border: #7DAAD0;
+    --color-info-dark: #23547C;
+
     /* Feedback / Danger */
     --color-danger: #C13D3D;
     --color-danger-dark: #9F3030;

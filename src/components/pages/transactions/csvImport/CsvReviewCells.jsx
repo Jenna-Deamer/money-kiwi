@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatCurrency } from '@/utils/currencyHelper';
+import { formatDisplayDate } from '@/utils/dateHelper';
 import {
   REVIEW_STATUS_META,
   TRANSACTION_TYPE_OPTIONS,
@@ -40,7 +41,9 @@ export function CsvStatusCell({ row, table }) {
     status === 'GREEN' && !item.userEdited
       ? item.matchSource === 'HISTORY'
         ? 'From history'
-        : 'AI suggested'
+        : item.matchSource === 'DUPLICATE'
+          ? 'Imported anyway'
+          : 'AI suggested'
       : null;
 
   return (
@@ -55,8 +58,25 @@ export function CsvStatusCell({ row, table }) {
         <span className='text-xs text-txt-muted'>{readyOriginLabel}</span>
       )}
 
+      {status === 'EXCLUDED' && item.duplicateMatch?.autoExcluded && (
+        <span className='text-xs text-txt-muted'>Matched recurring</span>
+      )}
+
+      {status === 'BLUE' && (
+        <button
+          type='button'
+          onClick={() => onUpdateRow(item.tempId, { dismissDuplicate: true })}
+          disabled={disabled}
+          className='cursor-pointer rounded text-xs font-medium text-kiwi-primary underline hover:text-kiwi-dark focus-primary'
+        >
+          Import anyway
+        </button>
+      )}
+
       {status === 'RED' && issue && (
-        <span className='text-xs text-danger'>{issue}</span>
+        <small role='alert' className='field-error'>
+          {issue}
+        </small>
       )}
 
       {status === 'RED' && !issue && !item.excluded && (
@@ -131,6 +151,26 @@ export function CsvMemoCategoryCell({ row, table }) {
             {showSuggestedMemoHint && <span className='italic'>AI suggested memo</span>}
             {showSuggestedMemoHint && contextSummary && ' · '}
             {contextSummary}
+          </p>
+        )}
+
+        {item.duplicateMatch && !item.duplicateDismissed && (
+          <p className='text-xs font-medium text-info-dark'>
+            {item.duplicateMatch.autoExcluded ? (
+              <>
+                Already posted by recurring
+                {item.duplicateMatch.memo ? ` “${item.duplicateMatch.memo}”` : ''}
+              </>
+            ) : item.duplicateMatch.matchConfidence === 'EXACT' ? (
+              'Already in account (exact match)'
+            ) : (
+              <>
+                Matches {item.duplicateMatch.memo ? `“${item.duplicateMatch.memo}”` : 'existing row'}
+                {' · '}
+                {formatDisplayDate(item.duplicateMatch.date)}
+                {item.duplicateMatch.status === 'UPCOMING' ? ' (Upcoming)' : ''}
+              </>
+            )}
           </p>
         )}
       </div>

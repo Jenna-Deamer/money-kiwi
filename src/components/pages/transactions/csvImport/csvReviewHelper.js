@@ -3,6 +3,10 @@ export const REVIEW_STATUS_META = {
     label: 'Ready',
     className: 'bg-income-soft text-income-dark border-income-border',
   },
+  BLUE: {
+    label: 'Match found',
+    className: 'bg-info-soft text-info-dark border-info-border',
+  },
   RED: {
     label: 'Needs review',
     className: 'bg-danger-soft text-danger border-danger-border',
@@ -176,7 +180,9 @@ export function createInitialReviewRows(transactions = []) {
       categoryId: transaction.categoryId ?? '',
       toAccountId:
         transaction.type === 'TRANSFER' ? (transaction.suggestedToAccountId ?? '') : '',
-      excluded: false,
+      excluded: Boolean(transaction.duplicateMatch?.autoExcluded),
+      duplicateMatch: transaction.duplicateMatch ?? null,
+      duplicateDismissed: false,
       confidence: transaction.confidence ?? null,
       matchSource: transaction.matchSource ?? null,
       initialReviewStatus: transaction.reviewStatus === 'YELLOW' ? 'YELLOW' : 'RED',
@@ -223,6 +229,8 @@ export function getRowValidationIssue(row, context) {
 export function deriveReviewStatus(row, context) {
   if (row.excluded) return 'EXCLUDED';
 
+  if (row.duplicateMatch && !row.duplicateDismissed) return 'BLUE';
+
   const issue = getRowValidationIssue(row, context);
   if (issue) return 'RED';
 
@@ -236,6 +244,12 @@ export function applyRowUpdate(row, patch, context) {
 
   if (patch.excluded !== undefined) {
     next.excluded = Boolean(patch.excluded);
+    return next;
+  }
+
+  if (patch.dismissDuplicate === true) {
+    next.duplicateDismissed = true;
+    next.excluded = false;
     return next;
   }
 
@@ -277,18 +291,22 @@ export function applyRowUpdate(row, patch, context) {
 export function summarizeReviewRows(rows, context) {
   let includedCount = 0;
   let excludedCount = 0;
+  let autoExcludedCount = 0;
   let readyCount = 0;
+  let matchFoundCount = 0;
   let needsReviewCount = 0;
 
   for (const row of rows ?? []) {
     const status = deriveReviewStatus(row, context);
     if (status === 'EXCLUDED') {
       excludedCount += 1;
+      if (row.duplicateMatch?.autoExcluded) autoExcludedCount += 1;
       continue;
     }
 
     includedCount += 1;
     if (status === 'GREEN') readyCount += 1;
+    else if (status === 'BLUE') matchFoundCount += 1;
     else needsReviewCount += 1;
   }
 
@@ -296,9 +314,11 @@ export function summarizeReviewRows(rows, context) {
     totalCount: (rows ?? []).length,
     includedCount,
     excludedCount,
+    autoExcludedCount,
     readyCount,
+    matchFoundCount,
     needsReviewCount,
-    canCommit: includedCount > 0 && needsReviewCount === 0,
+    canCommit: includedCount > 0 && needsReviewCount === 0 && matchFoundCount === 0,
   };
 }
 
