@@ -37,14 +37,20 @@ export function CsvStatusCell({ row, table }) {
   const statusMeta = REVIEW_STATUS_META[status];
   const issue = getRowValidationIssue(item, reviewContext);
 
+  const isUnresolvedTransferMatch = Boolean(
+    item.transferMatch && !item.transferMatchAction
+  );
+
   const readyOriginLabel =
-    status === 'GREEN' && !item.userEdited
-      ? item.matchSource === 'HISTORY'
-        ? 'From history'
-        : item.matchSource === 'DUPLICATE'
-          ? 'Imported anyway'
-          : 'AI suggested'
-      : null;
+    status === 'GREEN' && item.linkToTransactionId
+      ? `Linked to ${item.transferMatch?.accountName || 'account'}`
+      : status === 'GREEN' && !item.userEdited
+        ? item.matchSource === 'HISTORY'
+          ? 'From history'
+          : item.matchSource === 'DUPLICATE'
+            ? 'Imported anyway'
+            : 'AI suggested'
+        : null;
 
   return (
     <div className='flex flex-col items-start gap-1'>
@@ -62,7 +68,28 @@ export function CsvStatusCell({ row, table }) {
         <span className='text-xs text-txt-muted'>Matched recurring</span>
       )}
 
-      {status === 'BLUE' && (
+      {status === 'BLUE' && isUnresolvedTransferMatch && (
+        <div className='flex flex-col items-start gap-1'>
+          <button
+            type='button'
+            onClick={() => onUpdateRow(item.tempId, { linkTransferMatch: true })}
+            disabled={disabled}
+            className='cursor-pointer rounded text-xs font-medium text-info-dark underline hover:text-info focus-primary'
+          >
+            Link as transfer
+          </button>
+          <button
+            type='button'
+            onClick={() => onUpdateRow(item.tempId, { dismissDuplicate: true })}
+            disabled={disabled}
+            className='cursor-pointer rounded text-xs font-medium text-kiwi-primary underline hover:text-kiwi-dark focus-primary'
+          >
+            Import anyway
+          </button>
+        </div>
+      )}
+
+      {status === 'BLUE' && !isUnresolvedTransferMatch && (
         <button
           type='button'
           onClick={() => onUpdateRow(item.tempId, { dismissDuplicate: true })}
@@ -161,6 +188,15 @@ export function CsvMemoCategoryCell({ row, table }) {
                 Already posted by recurring
                 {item.duplicateMatch.memo ? ` “${item.duplicateMatch.memo}”` : ''}
               </>
+            ) : item.duplicateMatch.matchKind === 'EXISTING_TRANSFER' ? (
+              <>
+                Already linked transfer
+                {item.duplicateMatch.counterpartyAccountName
+                  ? ` with ${item.duplicateMatch.counterpartyAccountName}`
+                  : ''}
+                {' · '}
+                {formatDisplayDate(item.duplicateMatch.date)}
+              </>
             ) : item.duplicateMatch.matchConfidence === 'EXACT' ? (
               'Already in account (exact match)'
             ) : (
@@ -171,6 +207,14 @@ export function CsvMemoCategoryCell({ row, table }) {
                 {item.duplicateMatch.status === 'UPCOMING' ? ' (Upcoming)' : ''}
               </>
             )}
+          </p>
+        )}
+
+        {item.transferMatch && !item.transferMatchAction && (
+          <p className='text-xs font-medium text-info-dark'>
+            Matches {formatCurrency(item.transferMatch.amount)} in {item.transferMatch.accountName}
+            {' · '}
+            {formatDisplayDate(item.transferMatch.date)}
           </p>
         )}
       </div>

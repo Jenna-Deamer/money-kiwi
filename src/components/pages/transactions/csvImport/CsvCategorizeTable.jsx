@@ -61,6 +61,7 @@ function CsvCategorizeTable({
   onToggleAllExcluded,
   onExcludeAllMatches,
   onImportAllMatchesAnyway,
+  onLinkAllTransfers,
   disabled = false,
 }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -182,12 +183,23 @@ function CsvCategorizeTable({
         <div className='flex flex-wrap items-center justify-between gap-3 rounded-md border border-info-border bg-info-soft px-3.5 py-2 text-small text-info-dark'>
           <p>
             <strong>
-              {reviewSummary.matchFoundCount} potential duplicate
-              {reviewSummary.matchFoundCount === 1 ? '' : 's'}
+              {reviewSummary.matchFoundCount} match
+              {reviewSummary.matchFoundCount === 1 ? '' : 'es'} found
             </strong>{' '}
-            matched existing transactions in this account.
+            against existing transactions.
           </p>
           <div className='flex flex-wrap items-center gap-2.5'>
+            {reviewSummary.transferMatchCount > 0 && (
+              <Button
+                size='sm'
+                intent='subtle'
+                onClick={onLinkAllTransfers}
+                disabled={disabled}
+                className='min-h-10 px-3.5 py-2 text-small md:min-h-0 md:px-3 md:py-1 md:text-xs'
+              >
+                Link all transfers
+              </Button>
+            )}
             <Button
               size='sm'
               intent='subtle'

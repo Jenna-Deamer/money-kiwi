@@ -119,7 +119,20 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
     setReviewRows((currentRows) =>
       currentRows.map((row) =>
         deriveReviewStatus(row, reviewContext) === 'BLUE'
-          ? { ...row, duplicateDismissed: true, excluded: false }
+          ? applyRowUpdate(row, { dismissDuplicate: true }, reviewContext)
+          : row
+      )
+    );
+  };
+
+  const handleLinkAllTransfers = () => {
+    resetCommit();
+    setReviewRows((currentRows) =>
+      currentRows.map((row) =>
+        deriveReviewStatus(row, reviewContext) === 'BLUE' &&
+        row.transferMatch &&
+        !row.transferMatchAction
+          ? applyRowUpdate(row, { linkTransferMatch: true }, reviewContext)
           : row
       )
     );
@@ -211,6 +224,7 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
                 onToggleAllExcluded={handleToggleAllExcluded}
                 onExcludeAllMatches={handleExcludeAllMatches}
                 onImportAllMatchesAnyway={handleImportAllMatchesAnyway}
+                onLinkAllTransfers={handleLinkAllTransfers}
                 disabled={isCommitting}
               />
             </>
@@ -272,8 +286,8 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
                   Resolve or exclude{' '}
                   {[
                     reviewSummary.matchFoundCount > 0
-                      ? `${reviewSummary.matchFoundCount} potential duplicate${
-                          reviewSummary.matchFoundCount === 1 ? '' : 's'
+                      ? `${reviewSummary.matchFoundCount} match${
+                          reviewSummary.matchFoundCount === 1 ? '' : 'es'
                         }`
                       : null,
                     reviewSummary.needsReviewCount > 0

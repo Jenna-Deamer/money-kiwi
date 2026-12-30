@@ -77,7 +77,18 @@ function InteractiveReviewHarness({
           setRows((prev) =>
             prev.map((row) =>
               deriveReviewStatus(row, reviewContext) === 'BLUE'
-                ? { ...row, duplicateDismissed: true, excluded: false }
+                ? applyRowUpdate(row, { dismissDuplicate: true }, reviewContext)
+                : row
+            )
+          )
+        }
+        onLinkAllTransfers={() =>
+          setRows((prev) =>
+            prev.map((row) =>
+              deriveReviewStatus(row, reviewContext) === 'BLUE' &&
+              row.transferMatch &&
+              !row.transferMatchAction
+                ? applyRowUpdate(row, { linkTransferMatch: true }, reviewContext)
                 : row
             )
           )
@@ -398,6 +409,7 @@ describe('CsvCategorizeTable editable review flow', () => {
         memo: 'No Frills',
         categoryId: 'cat-groceries',
         toAccountId: null,
+        linkToTransactionId: null,
       },
       {
         tempId: 'row_2',
@@ -408,6 +420,7 @@ describe('CsvCategorizeTable editable review flow', () => {
         memo: 'Transfer',
         categoryId: null,
         toAccountId: 'acc-sav',
+        linkToTransactionId: null,
       },
     ]);
   });
@@ -560,5 +573,53 @@ describe('CsvCategorizeTable editable review flow', () => {
     } finally {
       window.matchMedia = originalMatchMedia;
     }
+  });
+
+  it('links cross-account transfer matches to Ready and includes linkToTransactionId in commit payload', async () => {
+    const user = userEvent.setup();
+    render(
+      <InteractiveReviewHarness
+        transactions={[
+          {
+            tempId: 'row_1',
+            rowIndex: 1,
+            date: '2026-12-10',
+            description: 'PAYMENT THANK YOU/PAIEMEN T MERCI',
+            amount: 394.05,
+            direction: 'INCOMING',
+            type: 'TRANSFER',
+            categoryId: 'cat-sav-tx',
+            suggestedToAccountId: 'acc-sav',
+            suggestedMemo: null,
+            reviewStatus: 'RED',
+            transferMatch: {
+              transactionId: 'other-tx-uuid',
+              accountId: 'acc-sav',
+              accountName: 'Savings',
+              institution: 'EQ Bank',
+              date: '2026-12-09',
+              amount: 394.05,
+              type: 'EXPENSE',
+              memo: 'Credit Card Payment',
+              status: 'POSTED',
+              categoryName: null,
+              daysDiff: 1,
+            },
+          },
+        ]}
+      />
+    );
+
+    const row = screen.getAllByRole('row')[1];
+    expect(within(row).getByText('Match found')).toBeInTheDocument();
+    expect(within(row).getByText(/Matches \$394\.05 in Savings · 09 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Link all transfers' })).toBeInTheDocument();
+    expect(screen.getByTestId('can-commit')).toHaveTextContent('false');
+
+    await user.click(within(row).getByRole('button', { name: 'Link as transfer' }));
+
+    expect(within(row).getByText('Ready')).toBeInTheDocument();
+    expect(within(row).getByText('Linked to Savings')).toBeInTheDocument();
+    expect(screen.getByTestId('can-commit')).toHaveTextContent('true');
   });
 });
