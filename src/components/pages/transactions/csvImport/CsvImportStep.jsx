@@ -12,6 +12,7 @@ import {
   buildCommitPayload,
   buildReviewContext,
   createInitialReviewRows,
+  deriveReviewStatus,
   summarizeReviewRows,
 } from './csvReviewHelper';
 
@@ -102,6 +103,41 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
     );
   };
 
+  const handleExcludeAllMatches = () => {
+    resetCommit();
+    setReviewRows((currentRows) =>
+      currentRows.map((row) =>
+        deriveReviewStatus(row, reviewContext) === 'BLUE'
+          ? { ...row, excluded: true }
+          : row
+      )
+    );
+  };
+
+  const handleImportAllMatchesAnyway = () => {
+    resetCommit();
+    setReviewRows((currentRows) =>
+      currentRows.map((row) =>
+        deriveReviewStatus(row, reviewContext) === 'BLUE'
+          ? applyRowUpdate(row, { dismissDuplicate: true }, reviewContext)
+          : row
+      )
+    );
+  };
+
+  const handleLinkAllTransfers = () => {
+    resetCommit();
+    setReviewRows((currentRows) =>
+      currentRows.map((row) =>
+        deriveReviewStatus(row, reviewContext) === 'BLUE' &&
+        row.transferMatch &&
+        !row.transferMatchAction
+          ? applyRowUpdate(row, { linkTransferMatch: true }, reviewContext)
+          : row
+      )
+    );
+  };
+
   const handleCommit = () => {
     if (
       !accountId ||
@@ -186,6 +222,9 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
                 reviewSummary={reviewSummary}
                 onUpdateRow={handleUpdateRow}
                 onToggleAllExcluded={handleToggleAllExcluded}
+                onExcludeAllMatches={handleExcludeAllMatches}
+                onImportAllMatchesAnyway={handleImportAllMatchesAnyway}
+                onLinkAllTransfers={handleLinkAllTransfers}
                 disabled={isCommitting}
               />
             </>
@@ -242,10 +281,24 @@ function CsvImportStep({ isOpen, importData, onBack, onClose, onCompleted }) {
         <>
           {categorizedData && (
             <p className='mr-auto self-center text-small text-txt-muted'>
-              {reviewSummary.needsReviewCount > 0 ? (
+              {reviewSummary.matchFoundCount > 0 || reviewSummary.needsReviewCount > 0 ? (
                 <span className='font-medium text-danger'>
-                  Resolve or exclude {reviewSummary.needsReviewCount} row
-                  {reviewSummary.needsReviewCount === 1 ? '' : 's'} needing review before importing.
+                  Resolve or exclude{' '}
+                  {[
+                    reviewSummary.matchFoundCount > 0
+                      ? `${reviewSummary.matchFoundCount} match${
+                          reviewSummary.matchFoundCount === 1 ? '' : 'es'
+                        }`
+                      : null,
+                    reviewSummary.needsReviewCount > 0
+                      ? `${reviewSummary.needsReviewCount} row${
+                          reviewSummary.needsReviewCount === 1 ? '' : 's'
+                        } needing review`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' and ')}{' '}
+                  before importing.
                 </span>
               ) : reviewSummary.includedCount === 0 ? (
                 'Select at least one row to import.'

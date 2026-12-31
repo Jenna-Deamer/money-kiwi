@@ -1,7 +1,7 @@
 import { tv } from 'tailwind-variants';
 
 export const modalStyles = tv({
-  base: 'm-auto w-[calc(100vw-2rem)] sm:w-full rounded-xl p-6 shadow-lg',
+  base: 'm-auto w-[calc(100vw-1.5rem)] sm:w-full rounded-xl p-4 sm:p-6 shadow-lg',
   variants: {
     size: {
       sm: 'max-w-sm',

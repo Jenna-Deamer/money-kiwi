@@ -3,6 +3,10 @@ export const REVIEW_STATUS_META = {
     label: 'Ready',
     className: 'bg-income-soft text-income-dark border-income-border',
   },
+  BLUE: {
+    label: 'Match found',
+    className: 'bg-info-soft text-info-dark border-info-border',
+  },
   RED: {
     label: 'Needs review',
     className: 'bg-danger-soft text-danger border-danger-border',
@@ -176,7 +180,12 @@ export function createInitialReviewRows(transactions = []) {
       categoryId: transaction.categoryId ?? '',
       toAccountId:
         transaction.type === 'TRANSFER' ? (transaction.suggestedToAccountId ?? '') : '',
-      excluded: false,
+      excluded: Boolean(transaction.duplicateMatch?.autoExcluded),
+      duplicateMatch: transaction.duplicateMatch ?? null,
+      duplicateDismissed: false,
+      transferMatch: transaction.transferMatch ?? null,
+      transferMatchAction: null,
+      linkToTransactionId: null,
       confidence: transaction.confidence ?? null,
       matchSource: transaction.matchSource ?? null,
       initialReviewStatus: transaction.reviewStatus === 'YELLOW' ? 'YELLOW' : 'RED',
@@ -223,6 +232,10 @@ export function getRowValidationIssue(row, context) {
 export function deriveReviewStatus(row, context) {
   if (row.excluded) return 'EXCLUDED';
 
+  const hasUnresolvedDuplicate = Boolean(row.duplicateMatch && !row.duplicateDismissed);
+  const hasUnresolvedTransferMatch = Boolean(row.transferMatch && !row.transferMatchAction);
+  if (hasUnresolvedDuplicate || hasUnresolvedTransferMatch) return 'BLUE';
+
   const issue = getRowValidationIssue(row, context);
   if (issue) return 'RED';
 
@@ -236,6 +249,28 @@ export function applyRowUpdate(row, patch, context) {
 
   if (patch.excluded !== undefined) {
     next.excluded = Boolean(patch.excluded);
+    return next;
+  }
+
+  if (patch.dismissDuplicate === true) {
+    if (next.duplicateMatch) next.duplicateDismissed = true;
+    if (next.transferMatch) next.transferMatchAction = 'DISMISS';
+    next.excluded = false;
+    return next;
+  }
+
+  if (patch.linkTransferMatch === true && next.transferMatch) {
+    next.type = 'TRANSFER';
+    next.toAccountId = next.transferMatch.accountId;
+    next.linkToTransactionId = next.transferMatch.transactionId;
+    next.transferMatchAction = 'LINK';
+    next.excluded = false;
+    next.userEdited = true;
+
+    const currentCategory = next.categoryId ? context.categoryById.get(next.categoryId) : null;
+    if (!currentCategory || currentCategory.type !== 'TRANSFER') {
+      next.categoryId = '';
+    }
     return next;
   }
 
@@ -253,6 +288,7 @@ export function applyRowUpdate(row, patch, context) {
     }
     if (next.type !== 'TRANSFER') {
       next.toAccountId = '';
+      next.linkToTransactionId = null;
     }
     next.userEdited = true;
   }
@@ -264,6 +300,12 @@ export function applyRowUpdate(row, patch, context) {
 
   if (patch.toAccountId !== undefined) {
     next.toAccountId = patch.toAccountId;
+    if (
+      next.linkToTransactionId &&
+      patch.toAccountId !== next.transferMatch?.accountId
+    ) {
+      next.linkToTransactionId = null;
+    }
     next.userEdited = true;
   }
 
@@ -277,28 +319,43 @@ export function applyRowUpdate(row, patch, context) {
 export function summarizeReviewRows(rows, context) {
   let includedCount = 0;
   let excludedCount = 0;
+  let autoExcludedCount = 0;
   let readyCount = 0;
+  let matchFoundCount = 0;
+  let transferMatchCount = 0;
   let needsReviewCount = 0;
 
   for (const row of rows ?? []) {
     const status = deriveReviewStatus(row, context);
     if (status === 'EXCLUDED') {
       excludedCount += 1;
+      if (row.duplicateMatch?.autoExcluded) autoExcludedCount += 1;
       continue;
     }
 
     includedCount += 1;
-    if (status === 'GREEN') readyCount += 1;
-    else needsReviewCount += 1;
+    if (status === 'GREEN') {
+      readyCount += 1;
+    } else if (status === 'BLUE') {
+      matchFoundCount += 1;
+      if (row.transferMatch && !row.transferMatchAction) {
+        transferMatchCount += 1;
+      }
+    } else {
+      needsReviewCount += 1;
+    }
   }
 
   return {
     totalCount: (rows ?? []).length,
     includedCount,
     excludedCount,
+    autoExcludedCount,
     readyCount,
+    matchFoundCount,
+    transferMatchCount,
     needsReviewCount,
-    canCommit: includedCount > 0 && needsReviewCount === 0,
+    canCommit: includedCount > 0 && needsReviewCount === 0 && matchFoundCount === 0,
   };
 }
 
@@ -314,5 +371,7 @@ export function buildCommitPayload(rows) {
       memo: row.memo.trim() || null,
       categoryId: row.categoryId || null,
       toAccountId: row.type === 'TRANSFER' ? row.toAccountId || null : null,
+      linkToTransactionId:
+        row.type === 'TRANSFER' ? row.linkToTransactionId || null : null,
     }));
 }

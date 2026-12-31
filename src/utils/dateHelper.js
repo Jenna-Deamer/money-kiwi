@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+
 export const formatDateToIso = (date) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -20,4 +22,15 @@ export const parseIsoDateToLocalDate = (value) => {
 export const normalizeDateInputToLocalDate = (dateInput) => {
   const d = new Date(dateInput);
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+};
+
+export const formatDisplayDate = (isoDate) => {
+  if (!isoDate) return '';
+  try {
+    const parsed = parseIsoDateToLocalDate(isoDate);
+    if (!parsed || Number.isNaN(parsed.getTime())) return String(isoDate);
+    return format(parsed, 'dd MMM yyyy');
+  } catch {
+    return String(isoDate);
+  }
 };
