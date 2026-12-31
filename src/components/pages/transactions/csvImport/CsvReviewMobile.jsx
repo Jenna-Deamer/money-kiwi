@@ -53,14 +53,20 @@ function CsvReviewMobileCard({ row, reviewContext, onUpdateRow, disabled }) {
     row.type === 'TRANSFER' &&
     (!row.toAccountId || !reviewContext.transferAccountIds.has(row.toAccountId));
 
+  const isUnresolvedTransferMatch = Boolean(
+    row.transferMatch && !row.transferMatchAction
+  );
+
   const readyOriginLabel =
-    status === 'GREEN' && !row.userEdited
-      ? row.matchSource === 'HISTORY'
-        ? 'From history'
-        : row.matchSource === 'DUPLICATE'
-          ? 'Imported anyway'
-          : 'AI suggested'
-      : null;
+    status === 'GREEN' && row.linkToTransactionId
+      ? `Linked to ${row.transferMatch?.accountName || 'account'}`
+      : status === 'GREEN' && !row.userEdited
+        ? row.matchSource === 'HISTORY'
+          ? 'From history'
+          : row.matchSource === 'DUPLICATE'
+            ? 'Imported anyway'
+            : 'AI suggested'
+        : null;
 
   const rowContextLabel = `${row.date} ${memo || formatCurrency(row.amount)}`;
 
@@ -118,8 +124,29 @@ function CsvReviewMobileCard({ row, reviewContext, onUpdateRow, disabled }) {
         </div>
       </div>
 
-      {/* Touch-friendly row action button for Match found or valid Needs review */}
-      {status === 'BLUE' && (
+      {/* Touch-friendly row action buttons for Match found or valid Needs review */}
+      {status === 'BLUE' && isUnresolvedTransferMatch && (
+        <div className='flex flex-col gap-2 sm:flex-row'>
+          <button
+            type='button'
+            onClick={() => onUpdateRow(row.tempId, { linkTransferMatch: true })}
+            disabled={disabled}
+            className='min-h-10 w-full cursor-pointer rounded-md border border-info-border bg-info-soft px-3.5 py-2 text-small font-semibold text-info-dark focus-primary disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            Link as transfer
+          </button>
+          <button
+            type='button'
+            onClick={() => onUpdateRow(row.tempId, { dismissDuplicate: true })}
+            disabled={disabled}
+            className='min-h-10 w-full cursor-pointer rounded-md border border-kiwi-primary/40 bg-kiwi-soft px-3.5 py-2 text-small font-semibold text-kiwi-dark focus-primary disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            Import anyway
+          </button>
+        </div>
+      )}
+
+      {status === 'BLUE' && !isUnresolvedTransferMatch && (
         <button
           type='button'
           onClick={() => onUpdateRow(row.tempId, { dismissDuplicate: true })}
@@ -175,6 +202,15 @@ function CsvReviewMobileCard({ row, reviewContext, onUpdateRow, disabled }) {
                 Already posted by recurring
                 {row.duplicateMatch.memo ? ` “${row.duplicateMatch.memo}”` : ''}
               </>
+            ) : row.duplicateMatch.matchKind === 'EXISTING_TRANSFER' ? (
+              <>
+                Already linked transfer
+                {row.duplicateMatch.counterpartyAccountName
+                  ? ` with ${row.duplicateMatch.counterpartyAccountName}`
+                  : ''}
+                {' · '}
+                {formatDisplayDate(row.duplicateMatch.date)}
+              </>
             ) : row.duplicateMatch.matchConfidence === 'EXACT' ? (
               'Already in account (exact match)'
             ) : (
@@ -185,6 +221,14 @@ function CsvReviewMobileCard({ row, reviewContext, onUpdateRow, disabled }) {
                 {row.duplicateMatch.status === 'UPCOMING' ? ' (Upcoming)' : ''}
               </>
             )}
+          </p>
+        )}
+
+        {row.transferMatch && !row.transferMatchAction && (
+          <p className='text-small font-medium text-info-dark'>
+            Matches {formatCurrency(row.transferMatch.amount)} in {row.transferMatch.accountName}
+            {' · '}
+            {formatDisplayDate(row.transferMatch.date)}
           </p>
         )}
       </div>
